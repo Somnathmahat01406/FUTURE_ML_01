@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>TicketIQ — Support Ticket Classifier</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#08080f;--surface:#0f0f1a;--card:#141420;--card2:#1a1a28;
+  --border:#252535;--border2:#32324a;
+  --text:#e6e6f0;--muted:#6a6a88;--faint:#3a3a55;
+  --accent:#6c6eff;--accent-glow:rgba(108,110,255,0.18);
+  --green:#3dffa0;--red:#ff5c5c;--amber:#ffb547;
+  --cat-billing:#8b7fff;--cat-tech:#ff6b6b;--cat-account:#5cc8ff;
+  --cat-general:#5dff9a;--cat-feature:#ffd96a;
+  --font-h:'Syne',sans-serif;--font-m:'DM Mono',monospace;
+  --r:10px;--r2:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--font-m);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;
+  background-image:linear-gradient(rgba(108,110,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(108,110,255,.04) 1px,transparent 1px);
+  background-size:44px 44px;pointer-events:none;z-index:0}
+.orb{position:fixed;border-radius:50%;filter:blur(130px);pointer-events:none;z-index:0;opacity:.14}
+.orb1{width:560px;height:560px;background:#6c6eff;top:-180px;right:-100px;animation:o1 13s ease-in-out infinite alternate}
+.orb2{width:380px;height:380px;background:#ff5c5c;bottom:-100px;left:-80px;animation:o2 17s ease-in-out infinite alternate}
+@keyframes o1{to{transform:translate(-70px,90px) scale(1.1)}}
+@keyframes o2{to{transform:translate(60px,-60px) scale(.9)}}
+.z1{position:relative;z-index:1}
+
+nav{display:flex;align-items:center;justify-content:space-between;padding:20px 40px;
+  border-bottom:1px solid var(--border);background:rgba(8,8,15,.75);
+  backdrop-filter:blur(14px);position:sticky;top:0;z-index:100}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;cursor:pointer}
+.logo-box{width:34px;height:34px;background:var(--accent);border-radius:8px;display:grid;place-items:center;font-size:16px}
+.logo-name{font-family:var(--font-h);font-size:20px;font-weight:800;color:var(--text);letter-spacing:-.5px}
+.logo-name span{color:var(--accent)}
+.nav-links{display:flex;gap:4px}
+.nav-link{font-size:13px;color:var(--muted);padding:6px 14px;border-radius:var(--r);
+  cursor:pointer;transition:all .15s;border:none;background:transparent;font-family:var(--font-m)}
+.nav-link:hover,.nav-link.active{color:var(--text);background:var(--card2)}
+.nav-badge{background:var(--card2);border:1px solid var(--border);color:var(--muted);font-size:11px;padding:5px 12px;border-radius:100px}
+
+.page{display:none;animation:fadeUp .38s ease both}
+.page.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.container{max-width:1060px;margin:0 auto;padding:0 28px 80px}
+
+.hero{padding:52px 0 36px;text-align:center}
+.hero h1{font-family:var(--font-h);font-size:clamp(32px,5vw,56px);font-weight:800;line-height:1.09;letter-spacing:-2px;margin-bottom:16px}
+.g1{color:var(--accent)}.g2{color:var(--green)}
+.hero-sub{font-size:14px;color:var(--muted);max-width:480px;margin:0 auto 36px;line-height:1.8}
+
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:32px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r2);padding:18px 20px;text-align:center}
+.stat-num{font-family:var(--font-h);font-size:28px;font-weight:700;letter-spacing:-1px}
+.stat-lbl{font-size:11px;color:var(--muted);margin-top:5px;letter-spacing:1px;text-transform:uppercase}
+
+.panel{background:var(--card);border:1px solid var(--border);border-radius:var(--r2);padding:28px;margin-bottom:20px}
+.panel-label{font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+
+textarea{width:100%;background:var(--surface);border:1px solid var(--border2);border-radius:var(--r);
+  color:var(--text);font-family:var(--font-m);font-size:13.5px;line-height:1.7;padding:14px 16px;resize:none;outline:none;transition:border-color .2s,box-shadow .2s;height:130px}
+textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
+textarea::placeholder{color:var(--faint)}
+
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+.chip{font-size:11.5px;background:transparent;border:1px solid var(--border2);color:var(--muted);
+  padding:5px 13px;border-radius:100px;cursor:pointer;transition:all .15s;white-space:nowrap}
+.chip:hover{border-color:var(--accent);color:var(--text);background:var(--accent-glow)}
+
+.btn-row{display:flex;gap:10px;margin-top:16px}
+.btn{display:flex;align-items:center;gap:8px;font-family:var(--font-h);font-weight:600;
+  font-size:14px;border:none;border-radius:var(--r);padding:12px 24px;cursor:pointer;transition:all .18s}
+.btn-primary{background:var(--accent);color:#fff;box-shadow:0 4px 20px rgba(108,110,255,.28)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(108,110,255,.4)}
+.btn-primary:active{transform:translateY(0)}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-ghost{background:var(--surface);border:1px solid var(--border2);color:var(--muted)}
+.btn-ghost:hover{color:var(--text);border-color:var(--border)}
+.spin{width:15px;height:15px;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:spin .65s linear infinite;display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.result-card{background:var(--card);border:1px solid var(--border2);border-radius:var(--r2);padding:28px;margin-bottom:20px;display:none;position:relative;overflow:hidden}
+.result-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--green))}
+.result-meta{font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:12px}
+.result-pills{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:22px}
+
+.pill{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:100px;font-family:var(--font-h);font-weight:600;font-size:14px;border:1px solid}
+.p-billing{background:rgba(139,127,255,.15);color:#a99aff;border-color:rgba(139,127,255,.35)}
+.p-tech{background:rgba(255,107,107,.15);color:#ff9a9a;border-color:rgba(255,107,107,.35)}
+.p-account{background:rgba(92,200,255,.15);color:#8de2ff;border-color:rgba(92,200,255,.35)}
+.p-general{background:rgba(93,255,154,.15);color:#8effc0;border-color:rgba(93,255,154,.35)}
+.p-feature{background:rgba(255,217,106,.15);color:#ffe27a;border-color:rgba(255,217,106,.35)}
+.p-high{background:rgba(255,92,92,.15);color:#ff8a8a;border-color:rgba(255,92,92,.35)}
+.p-medium{background:rgba(255,181,71,.15);color:#ffd080;border-color:rgba(255,181,71,.35)}
+.p-low{background:rgba(61,255,160,.15);color:#7affc8;border-color:rgba(61,255,160,.35)}
+
+.conf-title{font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:12px}
+.conf-row{display:flex;align-items:center;gap:12px;margin-bottom:9px}
+.conf-lbl{font-size:12px;color:var(--muted);width:130px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-track{flex:1;height:6px;background:var(--surface);border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;border-radius:3px;width:0%;transition:width .75s cubic-bezier(.16,1,.3,1)}
+.conf-pct{font-size:12px;color:var(--text);width:34px;text-align:right}
+.echo{font-size:12.5px;color:var(--muted);padding:12px 16px;background:var(--surface);border-radius:var(--r);border-left:3px solid var(--accent);font-style:italic;line-height:1.7;margin-top:18px}
+.ticket-id{font-size:11px;color:var(--faint);margin-top:10px}
+
+.section-hd{font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between}
+.hist-item{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:12px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .15s;margin-bottom:8px}
+.hist-item:hover{border-color:var(--border2);background:var(--card2)}
+.hist-text{font-size:12px;color:var(--muted);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hist-pills{display:flex;gap:6px;flex-shrink:0}
+.hist-pill{font-size:10px;padding:3px 10px;border-radius:100px;border:1px solid}
+.empty-state{font-size:13px;color:var(--muted);text-align:center;padding:36px;border:1px dashed var(--border);border-radius:var(--r2)}
+
+.batch-box{width:100%;background:var(--surface);border:1px solid var(--border2);border-radius:var(--r);color:var(--text);font-family:var(--font-m);font-size:13px;line-height:1.7;padding:14px 16px;resize:vertical;min-height:220px;outline:none;transition:border-color .2s}
+.batch-box:focus{border-color:var(--accent)}
+.batch-row{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;display:grid;grid-template-columns:1fr auto;gap:14px;align-items:start;margin-bottom:9px}
+.batch-text{font-size:12.5px;color:var(--text);line-height:1.6}
+.batch-badges{display:flex;gap:7px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end}
+
+.dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:20px}
+.dash-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r2);padding:24px}
+.dash-card h3{font-family:var(--font-h);font-size:15px;font-weight:600;margin-bottom:18px}
+.bc-row{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.bc-lbl{font-size:12px;color:var(--muted);width:118px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bc-track{flex:1;height:8px;background:var(--surface);border-radius:4px;overflow:hidden}
+.bc-fill{height:100%;border-radius:4px;transition:width .8s cubic-bezier(.16,1,.3,1)}
+.bc-val{font-size:12px;color:var(--text);width:28px;text-align:right}
+.model-table{width:100%;border-collapse:collapse}
+.model-table td{padding:10px 0;border-bottom:1px solid var(--border);font-size:13px}
+.model-table td:first-child{color:var(--muted)}
+.model-table td:last-child{text-align:right;font-weight:500}
+.model-table tr:last-child td{border-bottom:none}
+.acc-badge{background:rgba(61,255,160,.15);color:var(--green);border:1px solid rgba(61,255,160,.3);padding:3px 10px;border-radius:100px;font-size:12px}
+
+.about-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:20px}
+.about-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r2);padding:24px;margin-bottom:0}
+.about-card h3{font-family:var(--font-h);font-size:16px;font-weight:700;margin-bottom:16px}
+.about-card p{font-size:13px;color:var(--muted);line-height:1.8;margin-bottom:10px}
+.step{display:flex;gap:14px;align-items:flex-start;margin-bottom:14px}
+.step-num{width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-family:var(--font-h);font-weight:700;font-size:13px;display:grid;place-items:center;flex-shrink:0;margin-top:1px}
+.step-body h4{font-size:13px;font-weight:600;margin-bottom:3px}
+.step-body p{font-size:12px;color:var(--muted);line-height:1.6}
+.tech-tag{display:inline-block;font-size:11px;padding:4px 10px;border-radius:100px;background:var(--card2);border:1px solid var(--border2);color:var(--muted);margin:3px 2px}
+.report-img{width:100%;border-radius:var(--r);border:1px solid var(--border);display:block;margin-top:14px}
+
+.toast{position:fixed;bottom:28px;right:28px;background:var(--card2);border:1px solid var(--border2);border-radius:var(--r);padding:12px 18px;font-size:13px;color:var(--text);z-index:999;transform:translateY(80px);opacity:0;transition:all .3s;pointer-events:none}
+.toast.show{transform:translateY(0);opacity:1}
+
+@media(max-width:680px){
+  nav{padding:16px 20px}
+  .container{padding:0 16px 60px}
+  .stat-row{grid-template-columns:repeat(2,1fr)}
+  .dash-grid,.about-grid{grid-template-columns:1fr}
+  .hero h1{font-size:30px}
+  .nav-links .nav-link:nth-child(n+3){display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<nav class="z1">
+  <div class="logo" onclick="showPage('classify')">
+    <div class="logo-box">🎫</div>
+    <div class="logo-name">Ticket<span>IQ</span></div>
+  </div>
+  <div class="nav-links">
+    <button class="nav-link active" id="nav-classify" onclick="showPage('classify')">Classify</button>
+    <button class="nav-link" id="nav-batch"     onclick="showPage('batch')">Batch</button>
+    <button class="nav-link" id="nav-dashboard" onclick="showPage('dashboard')">Dashboard</button>
+    <button class="nav-link" id="nav-about"     onclick="showPage('about')">About</button>
+  </div>
+  <div class="nav-badge">ML Task 2 · Future Interns 2026</div>
+</nav>
+
+<!-- ═══════════ PAGE: CLASSIFY ═══════════ -->
+<div id="page-classify" class="page active z1">
+<div class="container">
+  <div class="hero">
+    <h1>Classify &amp; Prioritize<br><span class="g1">Support Tickets</span><br><span class="g2">Instantly.</span></h1>
+    <p class="hero-sub">Paste a customer support ticket. The ML system classifies it into a category and assigns a priority using TF-IDF + Logistic Regression.</p>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat-card"><div class="stat-num" id="st-total" style="color:var(--accent)">0</div><div class="stat-lbl">Classified</div></div>
+    <div class="stat-card"><div class="stat-num" id="st-high"  style="color:var(--red)">0</div><div class="stat-lbl">High Priority</div></div>
+    <div class="stat-card"><div class="stat-num" id="st-acc"   style="color:var(--green)">—</div><div class="stat-lbl">Model Accuracy</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:var(--amber)">5</div><div class="stat-lbl">Categories</div></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-label">
+      <span>Ticket Text</span>
+      <span id="char-count" style="font-size:11px;color:var(--faint)">0 / 1000</span>
+    </div>
+    <textarea id="ticket-input" maxlength="1000"
+      placeholder="e.g. I was charged twice for my subscription this month and need a refund immediately…"
+      oninput="onInput()"></textarea>
+    <div style="margin-top:14px">
+      <div class="panel-label" style="margin-bottom:8px">Quick examples</div>
+      <div class="chips">
+        <div class="chip" onclick="loadEx('I was charged twice for my subscription this month. Please refund the extra charge immediately.')">💳 Charged twice</div>
+        <div class="chip" onclick="loadEx('The app keeps crashing every time I try to upload a file. This is very urgent and blocking my work.')">⚙️ App crashing</div>
+        <div class="chip" onclick="loadEx('How do I reset my password? The reset email is not arriving in my inbox.')">👤 Password reset</div>
+        <div class="chip" onclick="loadEx('Do you offer any discounts for non-profit organizations? We are a registered charity.')">❓ Non-profit discount</div>
+        <div class="chip" onclick="loadEx('Please add a dark mode to the interface. Many of us work at night and it would really help.')">✨ Add dark mode</div>
+        <div class="chip" onclick="loadEx('My account was hacked. I can see logins from unknown locations. Please help me secure it immediately.')">🔴 Account hacked</div>
+        <div class="chip" onclick="loadEx('The API is returning 401 unauthorized even though my API key is valid and has not expired.')">⚙️ API 401 error</div>
+        <div class="chip" onclick="loadEx('My invoice shows a much higher amount than expected. I should have been billed $29.99 but was charged $99.99.')">💳 Wrong invoice</div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="classify-btn" onclick="classifyTicket()">
+        <div class="spin" id="spin"></div>
+        <span>⚡</span><span id="btn-lbl">Classify Ticket</span>
+      </button>
+      <button class="btn btn-ghost" onclick="clearForm()">Clear</button>
+    </div>
+    <div style="font-size:11px;color:var(--faint);margin-top:10px">Tip: Ctrl+Enter to classify</div>
+  </div>
+
+  <div class="result-card" id="result-card">
+    <div class="result-meta">Classification Result</div>
+    <div class="result-pills" id="result-pills"></div>
+    <div class="conf-title">Category Confidence</div>
+    <div id="conf-bars"></div>
+    <div class="echo" id="echo"></div>
+    <div class="ticket-id" id="ticket-id"></div>
+  </div>
+
+  <div class="section-hd">
+    <span>Recent Classifications <span id="hist-count" style="opacity:.4"></span></span>
+    <button class="btn btn-ghost" style="padding:6px 14px;font-size:12px" onclick="clearHistory()">Clear history</button>
+  </div>
+  <div id="hist-list"><div class="empty-state">No tickets classified yet — try an example above!</div></div>
+</div>
+</div>
+
+<!-- ═══════════ PAGE: BATCH ═══════════ -->
+<div id="page-batch" class="page z1">
+<div class="container" style="padding-top:44px">
+  <div style="margin-bottom:28px">
+    <h2 style="font-family:var(--font-h);font-size:28px;font-weight:800;letter-spacing:-1px;margin-bottom:8px">Batch Classifier</h2>
+    <p style="font-size:13px;color:var(--muted);line-height:1.8">Enter up to 50 tickets — one per line. All classified in one request.</p>
+  </div>
+  <div class="panel">
+    <div class="panel-label">Tickets (one per line, max 50)</div>
+    <textarea class="batch-box" id="batch-input"
+      placeholder="I was charged twice this month. Please refund.&#10;The app crashes when I try to export.&#10;How do I add a team member to my account?&#10;Please add dark mode to the interface.&#10;API returning 401 even with valid key."></textarea>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="batch-btn" onclick="runBatch()">
+        <div class="spin" id="batch-spin"></div>
+        <span>⚡ Classify All</span>
+      </button>
+      <span id="batch-count" style="font-size:12px;color:var(--muted);align-self:center"></span>
+    </div>
+  </div>
+  <div id="batch-results"></div>
+</div>
+</div>
+
+<!-- ═══════════ PAGE: DASHBOARD ═══════════ -->
+<div id="page-dashboard" class="page z1">
+<div class="container" style="padding-top:44px">
+  <div style="margin-bottom:28px;display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px">
+    <div>
+      <h2 style="font-family:var(--font-h);font-size:28px;font-weight:800;letter-spacing:-1px;margin-bottom:6px">Dashboard</h2>
+      <p style="font-size:13px;color:var(--muted)">Live analytics from your classification session.</p>
+    </div>
+    <button class="btn btn-ghost" style="font-size:13px" onclick="loadDashboard()">↻ Refresh</button>
+  </div>
+
+  <div class="stat-row" style="margin-bottom:20px">
+    <div class="stat-card"><div class="stat-num" id="d-total" style="color:var(--accent)">0</div><div class="stat-lbl">Total Tickets</div></div>
+    <div class="stat-card"><div class="stat-num" id="d-high"  style="color:var(--red)">0</div><div class="stat-lbl">High Priority</div></div>
+    <div class="stat-card"><div class="stat-num" id="d-med"   style="color:var(--amber)">0</div><div class="stat-lbl">Medium Priority</div></div>
+    <div class="stat-card"><div class="stat-num" id="d-low"   style="color:var(--green)">0</div><div class="stat-lbl">Low Priority</div></div>
+  </div>
+
+  <div class="dash-grid">
+    <div class="dash-card"><h3>By Category</h3><div id="dash-cat"><p style="color:var(--muted);font-size:13px">Classify tickets to see data.</p></div></div>
+    <div class="dash-card"><h3>By Priority</h3><div id="dash-pri"><p style="color:var(--muted);font-size:13px">Classify tickets to see data.</p></div></div>
+  </div>
+
+  <div class="dash-card" style="margin-bottom:20px">
+    <h3>Model Information</h3>
+    <table class="model-table" id="model-table">
+      <tr><td>Status</td><td id="model-status">Loading…</td></tr>
+    </table>
+  </div>
+
+  <div class="dash-card">
+    <h3>Evaluation Reports</h3>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:4px">Generated after training. Run python "Train model.py" to produce these charts.</p>
+    <img src="/reports/confusion_matrices.png" class="report-img" alt="Confusion Matrices" onerror="this.style.display='none'"/>
+    <img src="/reports/eda_distributions.png"  class="report-img" alt="EDA Distributions"  onerror="this.style.display='none'"/>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════ PAGE: ABOUT ═══════════ -->
+<div id="page-about" class="page z1">
+<div class="container" style="padding-top:44px">
+  <div style="margin-bottom:32px">
+    <h2 style="font-family:var(--font-h);font-size:28px;font-weight:800;letter-spacing:-1px;margin-bottom:8px">About TicketIQ</h2>
+    <p style="font-size:13px;color:var(--muted);line-height:1.8;max-width:600px">A complete ML-powered support ticket classification system — Future Interns ML Task 2 (2026). Flask backend + scikit-learn NLP pipeline + rich frontend.</p>
+  </div>
+
+  <div class="about-grid">
+    <div class="about-card">
+      <h3>ML Pipeline</h3>
+      <div class="step"><div class="step-num">1</div><div class="step-body"><h4>Text Cleaning</h4><p>Lowercase, remove URLs/emails/punctuation/digits. Suffix-based stemming without NLTK dependency.</p></div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-body"><h4>Stopword Removal</h4><p>Sklearn English stopwords + domain extras (hi, thanks, regards, team, support…).</p></div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-body"><h4>TF-IDF Vectorization</h4><p>8,000 features, unigrams + bigrams (1,2), sublinear TF, min_df=2.</p></div></div>
+      <div class="step"><div class="step-num">4</div><div class="step-body"><h4>Dual Classification</h4><p>Logistic Regression → 5 categories. LinearSVC → 3 priority levels. Both use class_weight=balanced.</p></div></div>
+      <div class="step"><div class="step-num">5</div><div class="step-body"><h4>API Response</h4><p>Flask returns category, priority, confidence scores, ticket ID and timestamp as JSON.</p></div></div>
+    </div>
+
+    <div class="about-card">
+      <h3>Categories &amp; Priority</h3>
+      <div style="margin-bottom:20px">
+        <div style="font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:10px">5 Categories</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;align-items:center;gap:10px"><span class="pill p-billing" style="font-size:12px;padding:5px 12px">💳 Billing</span><span style="font-size:12px;color:var(--muted)">Charges, invoices, refunds</span></div>
+          <div style="display:flex;align-items:center;gap:10px"><span class="pill p-tech" style="font-size:12px;padding:5px 12px">⚙️ Technical Issue</span><span style="font-size:12px;color:var(--muted)">Bugs, errors, crashes</span></div>
+          <div style="display:flex;align-items:center;gap:10px"><span class="pill p-account" style="font-size:12px;padding:5px 12px">👤 Account</span><span style="font-size:12px;color:var(--muted)">Settings, access, profile</span></div>
+          <div style="display:flex;align-items:center;gap:10px"><span class="pill p-general" style="font-size:12px;padding:5px 12px">❓ General Query</span><span style="font-size:12px;color:var(--muted)">Questions, info requests</span></div>
+          <div style="display:flex;align-items:center;gap:10px"><span class="pill p-feature" style="font-size:12px;padding:5px 12px">✨ Feature Request</span><span style="font-size:12px;color:var(--muted)">Suggestions, new ideas</span></div>
+        </div>
+      </div>
+      <div style="font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:10px">3 Priority Levels</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <span class="pill p-high" style="font-size:12px;padding:5px 12px">🔴 High</span>
+        <span class="pill p-medium" style="font-size:12px;padding:5px 12px">🟡 Medium</span>
+        <span class="pill p-low" style="font-size:12px;padding:5px 12px">🟢 Low</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="about-card" style="margin-bottom:18px">
+    <h3>Tech Stack</h3>
+    <div>
+      <span class="tech-tag">Python 3.10+</span><span class="tech-tag">Flask</span>
+      <span class="tech-tag">flask-cors</span><span class="tech-tag">scikit-learn</span>
+      <span class="tech-tag">TF-IDF</span><span class="tech-tag">Logistic Regression</span>
+      <span class="tech-tag">LinearSVC</span><span class="tech-tag">pandas</span>
+      <span class="tech-tag">numpy</span><span class="tech-tag">matplotlib</span>
+      <span class="tech-tag">seaborn</span><span class="tech-tag">joblib</span>
+      <span class="tech-tag">Syne + DM Mono</span>
+    </div>
+  </div>
+
+  <div class="about-card">
+    <h3>REST API Endpoints</h3>
+    <table class="model-table">
+      <tr><td><code style="color:var(--accent)">POST /api/classify</code></td><td style="color:var(--muted);font-size:12px">Classify a single ticket → category, priority, confidence</td></tr>
+      <tr><td><code style="color:var(--accent)">POST /api/batch</code></td><td style="color:var(--muted);font-size:12px">Classify up to 50 tickets at once</td></tr>
+      <tr><td><code style="color:var(--accent)">GET  /api/history</code></td><td style="color:var(--muted);font-size:12px">Last 20 classified tickets</td></tr>
+      <tr><td><code style="color:var(--accent)">GET  /api/stats</code></td><td style="color:var(--muted);font-size:12px">Session analytics by category &amp; priority</td></tr>
+      <tr><td><code style="color:var(--accent)">GET  /api/model-info</code></td><td style="color:var(--muted);font-size:12px">Model metadata, accuracy, training size</td></tr>
+      <tr><td><code style="color:var(--accent)">POST /api/clear-history</code></td><td style="color:var(--muted);font-size:12px">Reset session history</td></tr>
+    </table>
+  </div>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API_BASE = window.location.origin.includes('5000') ? '' : 'http://127.0.0.1:5000';
+const CAT_PILL  = {'Billing':'p-billing','Technical Issue':'p-tech','Account':'p-account','General Query':'p-general','Feature Request':'p-feature'};
+const PRI_PILL  = {'High':'p-high','Medium':'p-medium','Low':'p-low'};
+const BAR_COLOR = {'Billing':'#8b7fff','Technical Issue':'#ff6b6b','Account':'#5cc8ff','General Query':'#5dff9a','Feature Request':'#ffd96a'};
+const PRI_COLOR = {'High':'#ff5c5c','Medium':'#ffb547','Low':'#3dffa0'};
+const CAT_ICON  = {'Billing':'💳','Technical Issue':'⚙️','Account':'👤','General Query':'❓','Feature Request':'✨'};
+const PRI_ICON  = {'High':'🔴','Medium':'🟡','Low':'🟢'};
+
+let sessionStats = {total:0,high:0};
+let history = [];
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.getElementById('nav-'+name).classList.add('active');
+  if(name==='dashboard') loadDashboard();
+}
+
+function onInput() {
+  const v = document.getElementById('ticket-input').value;
+  document.getElementById('char-count').textContent = `${v.length} / 1000`;
+}
+function loadEx(t) { document.getElementById('ticket-input').value = t; onInput(); }
+function clearForm() {
+  document.getElementById('ticket-input').value = '';
+  document.getElementById('char-count').textContent = '0 / 1000';
+  document.getElementById('result-card').style.display = 'none';
+}
+
+async function classifyTicket() {
+  const text = document.getElementById('ticket-input').value.trim();
+  if (!text) { toast('Please enter a ticket first','warn'); return; }
+  setLoading(true);
+  try {
+    const res  = await fetch(API_BASE + '/api/classify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});
+    const data = await res.json();
+    if (data.error) { toast(data.error,'error'); return; }
+    renderResult(data, text);
+    addHistory(data, text);
+    updateStats(data);
+  } catch(e) { toast('Could not reach server — is Flask running on port 5000?','error'); }
+  finally { setLoading(false); }
+}
+
+function setLoading(on) {
+  const btn = document.getElementById('classify-btn');
+  btn.disabled = on;
+  document.getElementById('spin').style.display = on?'block':'none';
+  document.getElementById('btn-lbl').textContent = on?'Classifying…':'Classify Ticket';
+}
+
+function renderResult(data, text) {
+  const card = document.getElementById('result-card');
+  card.style.display = 'block';
+  document.getElementById('result-pills').innerHTML =
+    `<span class="pill ${CAT_PILL[data.category]}">${CAT_ICON[data.category]} ${data.category}</span>
+     <span class="pill ${PRI_PILL[data.priority]}">${PRI_ICON[data.priority]} ${data.priority} Priority</span>`;
+  const sorted = Object.entries(data.confidence).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('conf-bars').innerHTML = sorted.map(([cat,p])=>
+    `<div class="conf-row">
+       <div class="conf-lbl">${cat}</div>
+       <div class="bar-track"><div class="bar-fill" data-w="${Math.round(p*100)}" style="background:${BAR_COLOR[cat]}"></div></div>
+       <div class="conf-pct">${Math.round(p*100)}%</div>
+     </div>`).join('');
+  requestAnimationFrame(()=>document.querySelectorAll('.bar-fill').forEach(el=>el.style.width=el.dataset.w+'%'));
+  document.getElementById('echo').textContent = `"${text.length>120?text.slice(0,120)+'…':text}"`;
+  document.getElementById('ticket-id').textContent = `${data.ticket_id} · ${new Date(data.timestamp).toLocaleTimeString()}`;
+}
+
+function addHistory(data, text) {
+  history.unshift({data,text});
+  if(history.length>30) history.pop();
+  renderHistory();
+}
+function renderHistory() {
+  document.getElementById('hist-count').textContent = `(${history.length})`;
+  if(!history.length){document.getElementById('hist-list').innerHTML='<div class="empty-state">No tickets classified yet.</div>';return;}
+  document.getElementById('hist-list').innerHTML = history.map((h,i)=>
+    `<div class="hist-item" onclick="reloadHist(${i})">
+       <div class="hist-text">${h.text.slice(0,78)}${h.text.length>78?'…':''}</div>
+       <div class="hist-pills">
+         <span class="hist-pill ${CAT_PILL[h.data.category]}">${h.data.category}</span>
+         <span class="hist-pill ${PRI_PILL[h.data.priority]}">${h.data.priority}</span>
+       </div>
+     </div>`).join('');
+}
+function reloadHist(i) { loadEx(history[i].text); renderResult(history[i].data, history[i].text); }
+async function clearHistory() {
+  history = []; renderHistory();
+  try { await fetch(API_BASE + '/api/clear-history',{method:'POST'}); } catch(e){}
+  toast('History cleared');
+}
+function updateStats(data) {
+  sessionStats.total++;
+  if(data.priority==='High') sessionStats.high++;
+  document.getElementById('st-total').textContent = sessionStats.total;
+  document.getElementById('st-high').textContent  = sessionStats.high;
+}
+
+async function runBatch() {
+  const tickets = document.getElementById('batch-input').value.split('\n').map(t=>t.trim()).filter(Boolean);
+  if(!tickets.length){toast('Enter at least one ticket');return;}
+  if(tickets.length>50){toast('Max 50 tickets at once','warn');return;}
+  const btn = document.getElementById('batch-btn');
+  btn.disabled=true; document.getElementById('batch-spin').style.display='block';
+  try {
+    const res  = await fetch(API_BASE + '/api/batch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tickets})});
+    const data = await res.json();
+    if(data.error){toast(data.error,'error');return;}
+    document.getElementById('batch-count').textContent=`${data.count} ticket${data.count>1?'s':''} classified`;
+    document.getElementById('batch-results').innerHTML = data.results.map(r=>
+      `<div class="batch-row">
+         <div class="batch-text">${r.text.slice(0,110)}${r.text.length>110?'…':''}</div>
+         <div class="batch-badges">
+           <span class="pill ${CAT_PILL[r.category]}" style="font-size:12px;padding:5px 11px">${CAT_ICON[r.category]} ${r.category}</span>
+           <span class="pill ${PRI_PILL[r.priority]}"  style="font-size:12px;padding:5px 11px">${PRI_ICON[r.priority]} ${r.priority}</span>
+         </div>
+       </div>`).join('');
+    sessionStats.total += data.count;
+    document.getElementById('st-total').textContent = sessionStats.total;
+  } catch(e) { toast('Server error','error'); }
+  finally { btn.disabled=false; document.getElementById('batch-spin').style.display='none'; }
+}
+
+async function loadDashboard() {
+  try {
+    const [sRes, mRes] = await Promise.all([fetch(API_BASE + '/api/stats'), fetch(API_BASE + '/api/model-info')]);
+    const stats = await sRes.json();
+    const info  = await mRes.json();
+
+    document.getElementById('d-total').textContent = stats.total||0;
+    document.getElementById('d-high').textContent  = (stats.by_priority||{}).High||0;
+    document.getElementById('d-med').textContent   = (stats.by_priority||{}).Medium||0;
+    document.getElementById('d-low').textContent   = (stats.by_priority||{}).Low||0;
+
+    renderBarChart('dash-cat', stats.by_category||{}, BAR_COLOR);
+    renderBarChart('dash-pri', stats.by_priority||{}, PRI_COLOR);
+
+    if(info && !info.error) {
+      document.getElementById('model-table').innerHTML = `
+        <tr><td>Category Model</td><td>${info.category_model||'—'}</td></tr>
+        <tr><td>Priority Model</td><td>${info.priority_model||'—'}</td></tr>
+        <tr><td>Category Accuracy</td><td><span class="acc-badge">${info.category_accuracy?(info.category_accuracy*100).toFixed(1)+'%':'—'}</span></td></tr>
+        <tr><td>Priority Accuracy</td><td><span class="acc-badge">${info.priority_accuracy?(info.priority_accuracy*100).toFixed(1)+'%':'—'}</span></td></tr>
+        <tr><td>CV Accuracy (5-fold)</td><td><span class="acc-badge">${info.cv_accuracy?(info.cv_accuracy*100).toFixed(1)+'%':'—'}</span></td></tr>
+        <tr><td>Training Tickets</td><td>${info.total_tickets||'—'}</td></tr>
+        <tr><td>Train / Test Split</td><td>${info.train_size||'—'} / ${info.test_size||'—'}</td></tr>`;
+      document.getElementById('st-acc').textContent = info.category_accuracy?(info.category_accuracy*100).toFixed(0)+'%':'—';
+    }
+  } catch(e) { console.warn('Dashboard error',e); }
+}
+
+function renderBarChart(id, data, colors) {
+  const el = document.getElementById(id);
+  const entries = Object.entries(data).sort((a,b)=>b[1]-a[1]);
+  if(!entries.length){el.innerHTML='<p style="color:var(--muted);font-size:13px">No data yet — classify some tickets first.</p>';return;}
+  const max = Math.max(...entries.map(e=>e[1]))||1;
+  el.innerHTML = entries.map(([k,v])=>
+    `<div class="bc-row">
+       <div class="bc-lbl">${k}</div>
+       <div class="bc-track"><div class="bc-fill" data-w="${Math.round(v/max*100)}" style="background:${colors[k]||'#6c6eff'}"></div></div>
+       <div class="bc-val">${v}</div>
+     </div>`).join('');
+  requestAnimationFrame(()=>el.querySelectorAll('.bc-fill').forEach(el=>el.style.width=el.dataset.w+'%'));
+}
+
+function toast(msg, type='info') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.borderColor = type==='error'?'var(--red)':type==='warn'?'var(--amber)':'var(--border2)';
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),3000);
+}
+
+loadDashboard();
+document.getElementById('ticket-input').addEventListener('keydown', e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key==='Enter') classifyTicket();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "category_model": "Logistic Regression + TF-IDF",
+  "priority_model": "LinearSVC + TF-IDF",
+  "category_accuracy": 1.0,
+  "priority_accuracy": 1.0,
+  "cv_accuracy": 1.0,
+  "train_size": 1600,
+  "test_size": 400,
+  "categories": [
+    "Account",
+    "Billing",
+    "Feature Request",
+    "General Query",
+    "Technical Issue"
+  ],
+  "priorities": [
+    "High",
+    "Medium",
+    "Low"
+  ],
+  "total_tickets": 2000
+}
